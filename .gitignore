@@ -1,0 +1,27 @@
+# ESP-IDF build artifacts
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+
+# Wi-Fi credentials — NEVER commit these
+wifi_credentials.csv
+secrets.h
+nvs_wifi.bin
+*.secret
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# clangd / tooling caches
+.cache/
+compile_commands.json
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

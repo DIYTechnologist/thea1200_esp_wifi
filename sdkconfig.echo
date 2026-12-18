@@ -1,0 +1,3 @@
+# Phase 0 overlay — build the serial echo-test firmware (no PPP/Wi-Fi).
+# Use with:  make echo    (verifies the USB-UART bridge end to end)
+CONFIG_THEA_ECHO_TEST=y

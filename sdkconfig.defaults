@@ -1,0 +1,32 @@
+# THEA1200 Wi-Fi PPP gateway — build defaults.
+# These are the non-negotiable options for the proven MiamiDX/pppd config.
+
+CONFIG_IDF_TARGET="esp32s3"
+
+# --- Console / logging OFF the PPP transport ---------------------------------
+# UART0 carries PPP, so route all IDF logs to the S3 native USB-Serial/JTAG.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# --- Partition table ---------------------------------------------------------
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# --- lwIP PPP server ---------------------------------------------------------
+CONFIG_LWIP_PPP_SUPPORT=y
+CONFIG_LWIP_PPP_SERVER_SUPPORT=y
+# No authentication (MiamiDX: Authentication = None).
+CONFIG_LWIP_PPP_PAP_SUPPORT=n
+CONFIG_LWIP_PPP_CHAP_SUPPORT=n
+CONFIG_LWIP_PPP_MSCHAP_SUPPORT=n
+# No CCP/MPPE compression (pppd: noccp).
+CONFIG_LWIP_PPP_MPPE_SUPPORT=n
+# LCP echo keepalive helps detect a dead peer and allows clean reconnect.
+CONFIG_LWIP_ENABLE_LCP_ECHO=y
+
+# --- Routing / NAPT ----------------------------------------------------------
+CONFIG_LWIP_IP_FORWARD=y
+CONFIG_LWIP_IPV4_NAPT=y
+
+# --- Flash -------------------------------------------------------------------
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y

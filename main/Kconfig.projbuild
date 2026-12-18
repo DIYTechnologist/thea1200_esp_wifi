@@ -1,0 +1,55 @@
+menu "THEA1200 Wi-Fi Gateway"
+
+    config THEA_ECHO_TEST
+        bool "Phase 0: serial echo-test mode (no PPP/Wi-Fi)"
+        default n
+        help
+            When enabled, the firmware does nothing but echo every byte received
+            on the PPP UART back to the sender. Use with tools/test_serial.py and
+            NComm to verify the onboard USB-UART bridge before any PPP work.
+
+    config THEA_UART_NUM
+        int "PPP UART port number"
+        default 0
+        range 0 2
+        help
+            UART used for PPP. On the ESP32-S3 devkit, UART0 is wired to the
+            onboard CH343 bridge (the connector the THEA1200 plugs into).
+
+    config THEA_UART_BAUD
+        int "PPP UART baud rate"
+        default 115200
+        help
+            Must match MiamiDX / pppd. The proven configuration is 115200.
+
+    config THEA_UART_TX_GPIO
+        int "PPP UART TX GPIO (-1 = leave pins unrouted)"
+        default 43
+        help
+            ESP32-S3 UART0 default TX pin (GPIO43), wired to the onboard CH343
+            bridge. Must be routed explicitly: when the console is on
+            USB-Serial/JTAG nothing else configures UART0's pins.
+
+    config THEA_UART_RX_GPIO
+        int "PPP UART RX GPIO (-1 = leave pins unrouted)"
+        default 44
+        help
+            ESP32-S3 UART0 default RX pin (GPIO44), wired to the onboard CH343.
+
+    config THEA_PPP_LOCAL_IP
+        string "PPP server (our) IPv4 address"
+        default "10.77.0.1"
+
+    config THEA_PPP_PEER_IP
+        string "PPP peer (THEA1200) IPv4 address"
+        default "10.77.0.2"
+
+    config THEA_PPP_DNS1
+        string "DNS server offered to peer (primary)"
+        default "1.1.1.1"
+
+    config THEA_PPP_DNS2
+        string "DNS server offered to peer (secondary)"
+        default "1.0.0.1"
+
+endmenu

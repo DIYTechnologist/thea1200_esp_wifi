@@ -1,0 +1,12 @@
+# Diagnostic overlay ONLY — routes the console to UART0 so the boot/app log can
+# be read over the CH343 (/dev/ttyACM0) during bring-up. Do NOT ship with this:
+# it puts log text on the PPP transport. Build with:
+#   idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.diag" reconfigure build
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=n
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+# lwIP PPP debug — log every received/parsed PPP frame during bring-up.
+CONFIG_LWIP_DEBUG=y
+CONFIG_LWIP_PPP_DEBUG_ON=y
+CONFIG_LOG_DEFAULT_LEVEL_DEBUG=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y

@@ -8,9 +8,31 @@ The Amiga talks PPP over the USB serial link exactly as it already does to a
 Linux `pppd`; the ESP32 runs a lwIP PPP **server**, NATs the traffic onto its
 Wi-Fi station interface, and reaches the internet.
 
-```
-THEA1200 → AmigaOS / MiamiDX → Amiberry serial.device → USB
-   → ESP32 USB-serial bridge → UART0 → lwIP PPP server → IPv4 NAPT → Wi-Fi STA → router → Internet
+```mermaid
+flowchart TD
+    subgraph AMIGA["THEA1200"]
+        A["AmigaOS / MiamiDX"]
+        B["Amiberry serial.device"]
+        A --> B
+    end
+
+    subgraph ESP["ESP32"]
+        C["USB-Serial Bridge"]
+        D["UART0"]
+        E["lwIP PPP Server"]
+        F["IPv4 NAPT"]
+        G["Wi-Fi STA"]
+        C --> D --> E --> F --> G
+    end
+
+    subgraph NETWORK["Network"]
+        H["Router"]
+        I(("Internet"))
+        H --> I
+    end
+
+    B -->|USB| C
+    G -->|Wi-Fi| H
 ```
 
 Status: **working and verified end-to-end on real hardware** (ESP32-S3, Fedora

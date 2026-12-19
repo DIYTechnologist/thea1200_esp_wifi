@@ -59,6 +59,18 @@ menu "THEA1200 Wi-Fi Gateway"
         string "PPP peer (THEA1200) IPv4 address"
         default "10.77.0.2"
 
+    config THEA_PPP_MRU
+        int "PPP MRU (also caps the peer's TCP MSS)"
+        default 1400
+        range 576 1500
+        help
+            Maximum Receive Unit advertised over PPP. Because the Amiga derives
+            its TCP MSS from the link MTU, lowering this makes remote servers
+            send smaller segments that survive the NAPT + Wi-Fi path. Keep <=
+            1400 to avoid path-MTU black-holes — the common cause of web pages
+            that connect but then hang on "waiting for response" (lwIP does not
+            MSS-clamp forwarded/NAT'd traffic). Set 1500 for no reduction.
+
     config THEA_PPP_DNS1
         string "DNS server offered to peer (primary)"
         default "1.1.1.1"

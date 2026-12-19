@@ -116,6 +116,13 @@ esp_err_t ppp_server_start(void)
     ppp_pcb *pcb = (ppp_pcb *)nif->state;
     ppp_set_asyncmap(pcb, PPP_ASYNCMAP_XONXOFF);
 
+    /* Cap the MRU so the peer advertises a smaller TCP MSS. lwIP does not
+     * MSS-clamp NAT'd traffic, so without this a 1500-byte reply from a remote
+     * server is black-holed on the way back through Wi-Fi and the browser
+     * hangs on "waiting for response". */
+    pcb->lcp_wantoptions.mru = CONFIG_THEA_PPP_MRU;
+    esp_netif_set_mtu(s_ppp, CONFIG_THEA_PPP_MRU);  /* backstop for forwarding */
+
     ESP_ERROR_CHECK(esp_event_handler_instance_register(
         IP_EVENT, IP_EVENT_PPP_GOT_IP, on_ip_event, NULL, NULL));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(
@@ -126,8 +133,8 @@ esp_err_t ppp_server_start(void)
     esp_netif_action_start(s_ppp, 0, 0, 0);
     esp_netif_action_connected(s_ppp, 0, 0, 0);
 
-    ESP_LOGI(TAG, "PPP server listening: %s <-> %s, asyncmap=0x%08x",
+    ESP_LOGI(TAG, "PPP server listening: %s <-> %s, asyncmap=0x%08x, mru=%d",
              CONFIG_THEA_PPP_LOCAL_IP, CONFIG_THEA_PPP_PEER_IP,
-             PPP_ASYNCMAP_XONXOFF);
+             PPP_ASYNCMAP_XONXOFF, CONFIG_THEA_PPP_MRU);
     return ESP_OK;
 }

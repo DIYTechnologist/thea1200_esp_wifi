@@ -50,6 +50,18 @@ is leaking to UART0 — you are running a diagnostic build; reflash production.
   `CONFIG_LWIP_IP_FORWARD=y` and `CONFIG_LWIP_IPV4_NAPT=y` (set in defaults).
 - DNS: MiamiDX uses its manual 1.1.1.1/1.0.0.1; the server also offers these via IPCP.
 
+## Pages connect but hang on "waiting for response" (MTU/MSS black-hole)
+
+TCP connects and small requests go out, but the reply never arrives, so the
+browser hangs. lwIP does **not** MSS-clamp forwarded/NAT'd traffic, so a
+full-size (1500-byte) reply from a remote server gets dropped on the way back
+through the Wi-Fi/upstream path. Fix: cap the PPP MRU so the Amiga advertises a
+smaller TCP MSS — `CONFIG_THEA_PPP_MRU` (default **1400**, set in
+`main/Kconfig.projbuild`). Confirm in the boot log: `PPP server listening: ...
+mru=1400`. You can also cap it on the Amiga instead (`mtu=1400` in the Roadshow
+interface file). Note: `aminet.net` is HTTPS-only — AWeb has no TLS, so that
+failure is the browser, not the gateway; test with `http://neverssl.com`.
+
 ## Data corruption during binary transfers
 
 - Confirm **XON/XOFF on both ends** and that ACCM negotiated `0x000A0000` (check pppd

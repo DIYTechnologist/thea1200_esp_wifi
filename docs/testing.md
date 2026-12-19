@@ -83,6 +83,14 @@ MiamiPing aminet.net    # DNS + internet
 Also test a sustained binary transfer and payloads containing 0x11/0x13, and
 verify reconnection after disconnect and after ESP32 power-cycle.
 
+### Roadshow instead of MiamiDX
+
+Roadshow uses no serial flow control, so flash the XON/XOFF-off build first:
+`make roadshow`. Then use the nullmodem interface config (no dialing) documented
+in the README's "Roadshow (direct/nullmodem)" section and start with
+`ppp_dialer S:PPP-Configurations/ppp-serial`. Connect the Amiga to the CH343/UART
+port (not the S3 native-USB port, which is console only).
+
 ## Provisioning Wi-Fi
 
 ```bash

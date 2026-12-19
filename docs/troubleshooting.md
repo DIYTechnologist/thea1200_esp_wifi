@@ -58,6 +58,24 @@ is leaking to UART0 — you are running a diagnostic build; reflash production.
 - Check for RX overruns in the device log; raise `RX_RING_SIZE` in
   `serial_transport.c` if needed.
 
+## Roadshow (Amiga): `ppp_dialer` fails to dial / no modem
+
+The ESP32 is a direct PPP peer, not a modem. Roadshow must be in nullmodem mode
+with no dial step. In `S:PPP-Configurations/ppp-serial` set `nullmodem=yes`,
+`checkcarrier=no`, `rtscts=no`, and remove any `dialstring`/`phone`/`username`/
+`password` lines. Start with `AddNetInterface PPP` then
+`ppp_dialer S:PPP-Configurations/ppp-serial` (not from inside that directory).
+If `speed=` is rejected, use `baud=`. Build the firmware with `make roadshow`
+(XON/XOFF off) — Roadshow uses no serial flow control, so the XON/XOFF-on
+(MiamiDX) build will corrupt data under load.
+
+## Wrong USB port on an ESP32-S3 devkit
+
+PPP is on **UART0 → CH343 bridge** (the "UART" connector, e.g. `1a86:55d3`).
+The S3 **native USB** connector (`303a:1001`) is console/logs only — no PPP
+there. Connect the Amiga/host PPP client to the CH343/UART port. Either port
+can flash the firmware.
+
 ## pppd exits immediately in a restricted shell
 
 Some sandboxes kill `pppd` when it manipulates modem-control lines or configures

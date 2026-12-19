@@ -61,6 +61,12 @@ diag: ## Build + flash the DIAGNOSTIC build (console+PPP debug on UART0 — not 
 	idf.py -DSDKCONFIG_DEFAULTS="$(DIAG_DEFAULTS)" reconfigure build
 	idf.py -p $(PORT) -b $(BAUD) flash
 
+.PHONY: roadshow
+roadshow: ## Build + flash the Roadshow variant (UART XON/XOFF disabled)
+	$(REQUIRE_IDF)
+	idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.roadshow" reconfigure build
+	idf.py -p $(PORT) -b $(BAUD) flash
+
 .PHONY: echo
 echo: ## Build + flash the Phase-0 serial echo-test firmware
 	$(REQUIRE_IDF)

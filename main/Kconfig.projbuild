@@ -20,7 +20,22 @@ menu "THEA1200 Wi-Fi Gateway"
         int "PPP UART baud rate"
         default 115200
         help
-            Must match MiamiDX / pppd. The proven configuration is 115200.
+            Must match MiamiDX / pppd / Roadshow. The proven configuration is 115200.
+
+    config THEA_UART_SW_FLOWCTRL
+        bool "Software XON/XOFF flow control on the PPP UART"
+        default y
+        help
+            Enable UART XON/XOFF software flow control.
+
+            Keep ENABLED for MiamiDX (it uses XON/XOFF; this is the proven path).
+
+            Set to 'n' for Roadshow, whose standard ppp-serial config uses no
+            flow control (rtscts=no, no XON/XOFF). With flow control enabled the
+            ESP32 injects XON/XOFF (0x11/0x13) bytes that a no-flow-control peer
+            will misread as data and corrupt frames. The PPP ACCM (0x000A0000)
+            is still requested either way so those control chars are escaped
+            inside PPP payloads.
 
     config THEA_UART_TX_GPIO
         int "PPP UART TX GPIO (-1 = leave pins unrouted)"

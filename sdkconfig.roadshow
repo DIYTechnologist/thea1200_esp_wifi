@@ -1,0 +1,5 @@
+# Roadshow overlay — disable UART XON/XOFF, because Roadshow's standard
+# ppp-serial config uses no flow control (rtscts=no, no XON/XOFF).
+# Use with:  make roadshow
+# (Keep the default build, XON/XOFF on, for MiamiDX.)
+CONFIG_THEA_UART_SW_FLOWCTRL=n

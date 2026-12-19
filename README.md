@@ -194,10 +194,46 @@ MiamiPing 1.1.1.1        # the internet, via Wi-Fi NAPT
 MiamiPing aminet.net     # DNS + internet
 ```
 
-> **XON/XOFF is required, not optional.** The link uses software flow control, so
-> the firmware both enables UART XON/XOFF *and* requests PPP ACCM `0x000A0000`
-> (escaping the 0x11/0x13 control bytes). Both ends must agree or binary payloads
-> corrupt. See [`docs/architecture.md`](docs/architecture.md).
+> **Flow control must match on both ends.** MiamiDX uses **XON/XOFF** — build the
+> default firmware (`make flash`), which enables UART XON/XOFF and requests PPP
+> ACCM `0x000A0000`. If the two ends disagree, binary payloads corrupt. See
+> [`docs/architecture.md`](docs/architecture.md).
+
+### Roadshow (direct/nullmodem)
+
+Roadshow's serial PPP uses **no flow control**, so build the firmware with
+XON/XOFF **off**:
+
+```bash
+make roadshow          # same source, CONFIG_THEA_UART_SW_FLOWCTRL=n
+```
+
+`DEVS:NetInterfaces/PPP`:
+```
+device=ppp-serial.device
+requiresinitdelay=no
+```
+`S:PPP-Configurations/ppp-serial`:
+```
+interface=ppp
+device=serial.device
+unit=0
+speed=115200           # use "baud=115200" if your version rejects "speed"
+rtscts=no
+checkcarrier=no
+nullmodem=yes
+```
+No `dialstring`/`phone`/`username`/`password` lines — those make `ppp_dialer`
+try to dial a modem (your ESP32 is a direct peer, so that fails). Start with:
+```
+AddNetInterface PPP
+ppp_dialer S:PPP-Configurations/ppp-serial
+```
+
+> **Two USB ports on an S3 devkit:** PPP runs on **UART0 → the CH343 bridge**
+> (the "UART" connector; enumerates like `1a86:55d3`). The S3 **native USB** port
+> (`303a:1001`) carries only the diagnostic console. Connect the Amiga to the
+> **CH343/UART** port; either port can be used to flash.
 
 ## Testing
 

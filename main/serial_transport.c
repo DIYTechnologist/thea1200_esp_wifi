@@ -44,15 +44,22 @@ esp_err_t serial_transport_init(void)
                                  UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
 #endif
 
-    /* Belt-and-braces: ensure RTS/CTS is off, then enable XON/XOFF. The UART
-     * hardware consumes received XON/XOFF as flow signals (they never reach the
-     * RX data stream) and auto-inserts them on TX — which is exactly why PPP
-     * must escape 0x11/0x13 via ACCM so they never occur as literal payload. */
+    /* Hardware RTS/CTS is always off. Software XON/XOFF is enabled for MiamiDX
+     * (CONFIG_THEA_UART_SW_FLOWCTRL=y): the UART then consumes received
+     * 0x11/0x13 as flow signals and auto-inserts them on TX — which is why PPP
+     * must escape 0x11/0x13 via ACCM so they never occur as literal payload.
+     * For Roadshow (no flow control) disable it, or the injected XON/XOFF bytes
+     * corrupt the no-flow-control peer. */
     ESP_ERROR_CHECK(uart_set_hw_flow_ctrl(PPP_UART, UART_HW_FLOWCTRL_DISABLE, 0));
+#if CONFIG_THEA_UART_SW_FLOWCTRL
     ESP_ERROR_CHECK(uart_set_sw_flow_ctrl(PPP_UART, true, XON_THRESH, XOFF_THRESH));
-
-    ESP_LOGI(TAG, "UART%d up: %d 8N1, HW flow OFF, SW XON/XOFF ON",
-             PPP_UART, CONFIG_THEA_UART_BAUD);
+    const char *flow = "SW XON/XOFF ON";
+#else
+    ESP_ERROR_CHECK(uart_set_sw_flow_ctrl(PPP_UART, false, 0, 0));
+    const char *flow = "flow control OFF";
+#endif
+    ESP_LOGI(TAG, "UART%d up: %d 8N1, HW flow OFF, %s",
+             PPP_UART, CONFIG_THEA_UART_BAUD, flow);
     return ESP_OK;
 }
 

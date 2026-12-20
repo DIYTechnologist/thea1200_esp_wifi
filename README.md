@@ -11,7 +11,7 @@ Wi-Fi station interface, and reaches the internet.
 ```mermaid
 flowchart TD
     subgraph AMIGA["THEA1200"]
-        A["AmigaOS / MiamiDX"]
+        A["AmigaOS + MiamiDX or Roadshow"]
         B["Amiberry serial.device"]
         A --> B
     end
@@ -19,10 +19,12 @@ flowchart TD
     subgraph ESP["ESP32"]
         C["USB-Serial Bridge"]
         D["UART0"]
+        J["Native USB CDC"]
         E["lwIP PPP Server"]
         F["IPv4 NAPT"]
         G["Wi-Fi STA"]
         C --> D --> E --> F --> G
+        J --> E
     end
 
     subgraph NETWORK["Network"]
@@ -32,6 +34,7 @@ flowchart TD
     end
 
     B -->|USB| C
+    B -->|USB| J
     G -->|Wi-Fi| H
 ```
 

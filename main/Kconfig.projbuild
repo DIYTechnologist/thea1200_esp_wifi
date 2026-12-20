@@ -5,30 +5,54 @@ menu "THEA1200 Wi-Fi Gateway"
         default n
         help
             When enabled, the firmware does nothing but echo every byte received
-            on the PPP UART back to the sender. Use with tools/test_serial.py and
-            NComm to verify the onboard USB-UART bridge before any PPP work.
+            on the PPP transport back to the sender. Use with tools/test_serial.py
+            and NComm to verify the link before any PPP work.
+
+    choice THEA_TRANSPORT
+        prompt "PPP transport"
+        default THEA_TRANSPORT_UART
+        help
+            How the Amiga's PPP bytes reach the ESP32.
+
+        config THEA_TRANSPORT_UART
+            bool "UART0 via an onboard USB-serial bridge (CH343/CP2102/FTDI)"
+            help
+                Classic path: PPP runs on UART0, which an onboard bridge chip
+                exposes over USB. Console goes to the S3 native USB-Serial/JTAG.
+
+        config THEA_TRANSPORT_USB_SERIAL_JTAG
+            bool "Native USB-Serial/JTAG (ESP32-S3/C3/...) — bridge-free"
+            help
+                PPP runs directly over the chip's native USB (CDC-ACM), with no
+                bridge chip and no baud/flow-control limits. Move the console to
+                UART0 (see sdkconfig.usbcdc). THEA1200-compatible via cdc_acm.
+    endchoice
 
     config THEA_UART_NUM
         int "PPP UART port number"
         default 0
         range 0 2
+        depends on THEA_TRANSPORT_UART
         help
             UART used for PPP. On the ESP32-S3 devkit, UART0 is wired to the
             onboard CH343 bridge (the connector the THEA1200 plugs into).
 
     config THEA_UART_BAUD
-        int "PPP UART baud rate"
+        int "Default PPP UART baud rate"
         default 115200
+        depends on THEA_TRANSPORT_UART
         help
-            Must match MiamiDX / pppd / Roadshow. The proven configuration is 115200.
+            Default baud for the UART transport. This is only the fallback: the
+            runtime baud is read from NVS (key cfg/baud, set by tools/provision.py)
+            so it can be changed without reflashing, like the Wi-Fi credentials.
+            Ignored by the native-USB transport (USB has no baud rate).
 
     config THEA_UART_SW_FLOWCTRL
         bool "Software XON/XOFF flow control on the PPP UART"
         default y
+        depends on THEA_TRANSPORT_UART
         help
-            Enable UART XON/XOFF software flow control.
-
-            Keep ENABLED for MiamiDX (it uses XON/XOFF; this is the proven path).
+            Keep ENABLED for MiamiDX (it uses XON/XOFF; the proven path).
 
             Set to 'n' for Roadshow, whose standard ppp-serial config uses no
             flow control (rtscts=no, no XON/XOFF). With flow control enabled the
@@ -40,6 +64,7 @@ menu "THEA1200 Wi-Fi Gateway"
     config THEA_UART_TX_GPIO
         int "PPP UART TX GPIO (-1 = leave pins unrouted)"
         default 43
+        depends on THEA_TRANSPORT_UART
         help
             ESP32-S3 UART0 default TX pin (GPIO43), wired to the onboard CH343
             bridge. Must be routed explicitly: when the console is on
@@ -48,6 +73,7 @@ menu "THEA1200 Wi-Fi Gateway"
     config THEA_UART_RX_GPIO
         int "PPP UART RX GPIO (-1 = leave pins unrouted)"
         default 44
+        depends on THEA_TRANSPORT_UART
         help
             ESP32-S3 UART0 default RX pin (GPIO44), wired to the onboard CH343.
 

@@ -1,0 +1,8 @@
+# Native-USB-CDC overlay — PPP runs over the chip's native USB-Serial/JTAG
+# (bridge-free). The console must leave USB-Serial/JTAG (PPP owns it now), so it
+# moves to UART0. Use with:  make usbcdc
+# THEA1200-compatible via cdc_acm; no baud/flow-control/ACCM concerns over USB.
+CONFIG_THEA_TRANSPORT_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=n
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y

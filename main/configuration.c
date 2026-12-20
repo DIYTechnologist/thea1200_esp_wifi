@@ -1,9 +1,30 @@
 #include "configuration.h"
+#include "sdkconfig.h"
 #include <string.h>
+#include <inttypes.h>
 #include "nvs.h"
 #include "esp_log.h"
 
 static const char *TAG = "config";
+
+uint32_t configuration_load_baud(void)
+{
+#ifdef CONFIG_THEA_UART_BAUD
+    uint32_t baud = CONFIG_THEA_UART_BAUD;   /* compile-time default */
+#else
+    uint32_t baud = 115200;                  /* USB transport build; unused */
+#endif
+    nvs_handle_t h;
+    if (nvs_open("cfg", NVS_READONLY, &h) == ESP_OK) {
+        uint32_t v;
+        if (nvs_get_u32(h, "baud", &v) == ESP_OK && v > 0) {
+            baud = v;
+        }
+        nvs_close(h);
+    }
+    ESP_LOGI(TAG, "PPP baud: %" PRIu32, baud);
+    return baud;
+}
 
 esp_err_t configuration_load_wifi(wifi_credentials_t *out)
 {

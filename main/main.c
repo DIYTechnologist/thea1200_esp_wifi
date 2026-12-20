@@ -20,10 +20,12 @@ void app_main(void)
         ESP_ERROR_CHECK(nvs_flash_init());
     }
 
+    uint32_t baud = configuration_load_baud();
+
 #if CONFIG_THEA_ECHO_TEST
-    /* Phase 0: prove the USB-UART bridge end to end before any PPP. */
+    /* Phase 0: prove the transport end to end before any PPP. */
     ESP_LOGI(TAG, "Phase 0 ECHO-TEST build");
-    ESP_ERROR_CHECK(serial_transport_init());
+    ESP_ERROR_CHECK(serial_transport_init(baud));
     serial_transport_run_echo();   /* never returns */
 #else
     ESP_ERROR_CHECK(esp_netif_init());
@@ -38,8 +40,8 @@ void app_main(void)
                       "Provision with tools/provision.py");
     }
 
-    /* UART0 must be configured before the PPP server attaches its RX task. */
-    ESP_ERROR_CHECK(serial_transport_init());
+    /* Transport must be up before the PPP server attaches its RX task. */
+    ESP_ERROR_CHECK(serial_transport_init(baud));
     ESP_ERROR_CHECK(ppp_server_start());
 
     ESP_LOGI(TAG, "THEA1200 Wi-Fi gateway running");

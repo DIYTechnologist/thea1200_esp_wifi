@@ -24,6 +24,8 @@ bridge → `/dev/ttyACM0` (CDC-ACM). Host: Fedora 45, ESP-IDF v6.0.1.
 | 12 | Local PPP ping (data path) | **PASS** | `ping 10.77.0.1`: 5/5, 0% loss, avg 32.6 ms |
 | 13 | **Internet via NAPT end-to-end** | **PASS** | `ping 1.1.1.1` routed over ppp0: 5/5, 0% loss, avg 59.4 ms, ttl=56 (Fedora→PPP→ESP32→NAPT→Wi-Fi→internet) |
 | 14 | THEA1200 / MiamiDX end-to-end | **PASS (operator-confirmed)** | Operator reported all MiamiPing tests successful on the THEA1200 (2026-12-18); raw MiamiDX output not captured in this record |
+| 15 | Roadshow (XON/XOFF-off) + MRU clamp | **PASS (operator-confirmed)** | Operator reached the web through Roadshow after `make roadshow` + MRU 1400; HTTPS (aminet) blocked by AWeb's lack of TLS, not the gateway |
+| 16 | Native USB-Serial/JTAG transport (`make usbcdc`) | **PASS** | On a second ESP32-S3 (native-USB only): `tools/ppp_probe.py` over `/dev/ttyACM0` → `LCP Conf-Ack` + `Conf-Req` (with MRU option); console confirmed moved to UART0 |
 
 ### Bugs found via hardware output (fixed)
 

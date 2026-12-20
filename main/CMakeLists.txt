@@ -3,6 +3,7 @@ idf_component_register(
         "main.c"
         "configuration.c"
         "serial_transport.c"
+        "serial_transport_usb.c"
         "wifi_manager.c"
         "ppp_server.c"
     INCLUDE_DIRS "."
@@ -12,5 +13,6 @@ idf_component_register(
         esp_netif
         esp_event
         esp_driver_uart
+        esp_driver_usb_serial_jtag
         lwip
 )

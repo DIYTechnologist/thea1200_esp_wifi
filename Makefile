@@ -35,14 +35,20 @@ set-target: ## Set the chip target (default esp32s3)
 	$(REQUIRE_IDF)
 	idf.py set-target $(TARGET)
 
+# Overlays always reapply cleanly only on a fresh sdkconfig, so each build-type
+# target removes it first. Config is driven by the sdkconfig.* files, not by
+# manual menuconfig edits (which this will discard).
 .PHONY: build
-build: ## Build the production firmware
+build: ## Build the default (MiamiDX/UART) firmware
 	$(REQUIRE_IDF)
-	idf.py build
+	rm -f sdkconfig
+	idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults" reconfigure build
 
 .PHONY: flash
-flash: ## Build + flash production firmware (app only; keeps NVS/Wi-Fi creds)
+flash: ## Build + flash default (MiamiDX/UART) firmware (app only; keeps NVS/Wi-Fi creds)
 	$(REQUIRE_IDF)
+	rm -f sdkconfig
+	idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults" reconfigure
 	idf.py -p $(PORT) -b $(BAUD) flash
 
 .PHONY: menuconfig
@@ -58,27 +64,38 @@ monitor: ## Serial monitor on the diagnostic console (S3 USB-Serial/JTAG port)
 .PHONY: diag
 diag: ## Build + flash the DIAGNOSTIC build (console+PPP debug on UART0 — not for production)
 	$(REQUIRE_IDF)
+	rm -f sdkconfig
 	idf.py -DSDKCONFIG_DEFAULTS="$(DIAG_DEFAULTS)" reconfigure build
 	idf.py -p $(PORT) -b $(BAUD) flash
 
 .PHONY: roadshow
 roadshow: ## Build + flash the Roadshow variant (UART XON/XOFF disabled)
 	$(REQUIRE_IDF)
+	rm -f sdkconfig
 	idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.roadshow" reconfigure build
+	idf.py -p $(PORT) -b $(BAUD) flash
+
+.PHONY: usbcdc
+usbcdc: ## Build + flash native-USB-CDC variant (PPP over native USB; console on UART0)
+	$(REQUIRE_IDF)
+	rm -f sdkconfig
+	idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.usbcdc" reconfigure build
 	idf.py -p $(PORT) -b $(BAUD) flash
 
 .PHONY: echo
 echo: ## Build + flash the Phase-0 serial echo-test firmware
 	$(REQUIRE_IDF)
+	rm -f sdkconfig
 	idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.echo" reconfigure build
 	idf.py -p $(PORT) -b $(BAUD) flash
 
 .PHONY: provision
-provision: ## Flash Wi-Fi creds to NVS from wifi_credentials.csv (or SSID=.. interactive)
-	@if [ -f wifi_credentials.csv ]; then \
-	  $(PYTHON) tools/provision.py --port $(PORT) --from-file wifi_credentials.csv; \
+provision: ## Flash Wi-Fi creds (and optional PPP_BAUD=..) to NVS from wifi_credentials.csv or SSID=..
+	@baudarg=""; [ -n "$(PPP_BAUD)" ] && baudarg="--ppp-baud $(PPP_BAUD)"; \
+	if [ -f wifi_credentials.csv ]; then \
+	  $(PYTHON) tools/provision.py --port $(PORT) --from-file wifi_credentials.csv $$baudarg; \
 	elif [ -n "$(SSID)" ]; then \
-	  $(PYTHON) tools/provision.py --port $(PORT) --ssid "$(SSID)"; \
+	  $(PYTHON) tools/provision.py --port $(PORT) --ssid "$(SSID)" $$baudarg; \
 	else \
 	  echo "Create wifi_credentials.csv (see .example) or run: make provision SSID=YourNet"; exit 1; \
 	fi

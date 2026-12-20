@@ -1,5 +1,7 @@
-#include "serial_transport.h"
 #include "sdkconfig.h"
+#if CONFIG_THEA_TRANSPORT_UART   /* UART0-via-bridge transport (this file) */
+
+#include "serial_transport.h"
 #include "driver/uart.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -23,10 +25,10 @@ static const char *TAG = "serial";
 static serial_rx_cb_t s_cb;
 static void          *s_cb_ctx;
 
-esp_err_t serial_transport_init(void)
+esp_err_t serial_transport_init(uint32_t baud)
 {
     const uart_config_t cfg = {
-        .baud_rate  = CONFIG_THEA_UART_BAUD,
+        .baud_rate  = (int)baud,
         .data_bits  = UART_DATA_8_BITS,
         .parity     = UART_PARITY_DISABLE,
         .stop_bits  = UART_STOP_BITS_1,
@@ -58,8 +60,8 @@ esp_err_t serial_transport_init(void)
     ESP_ERROR_CHECK(uart_set_sw_flow_ctrl(PPP_UART, false, 0, 0));
     const char *flow = "flow control OFF";
 #endif
-    ESP_LOGI(TAG, "UART%d up: %d 8N1, HW flow OFF, %s",
-             PPP_UART, CONFIG_THEA_UART_BAUD, flow);
+    ESP_LOGI(TAG, "UART%d up: %u 8N1, HW flow OFF, %s",
+             PPP_UART, (unsigned)baud, flow);
     return ESP_OK;
 }
 
@@ -116,3 +118,5 @@ void serial_transport_run_echo(void)
         }
     }
 }
+
+#endif /* CONFIG_THEA_TRANSPORT_UART */

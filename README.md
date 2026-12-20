@@ -84,13 +84,16 @@ peripheral so they never pollute the PPP byte stream.
 thea1200-wifi/
   Makefile                 # convenience wrapper over idf.py + tools
   CMakeLists.txt           # ESP-IDF project
-  sdkconfig.defaults       # production config (console on JTAG, PPP server, NAPT)
+  sdkconfig.defaults       # base config (console on JTAG, PPP server, NAPT)
+  sdkconfig.roadshow       # overlay: UART XON/XOFF off (Roadshow)
+  sdkconfig.usbcdc         # overlay: PPP over native USB; console on UART0
   sdkconfig.diag           # overlay: console + PPP debug on UART0 (bring-up)
   sdkconfig.echo           # overlay: Phase-0 serial echo test
   partitions.csv           # nvs @ 0x9000, factory app @ 0x10000
   main/                    # firmware
     main.c                 #   app entry / mode select / wiring
-    serial_transport.[ch]  #   UART0: 8N1, HW-flow off, SW XON/XOFF; RX task; echo
+    serial_transport.[ch]  #   UART0 transport: 8N1, HW-flow off, SW XON/XOFF
+    serial_transport_usb.c #   native USB-Serial/JTAG transport (bridge-free)
     ppp_server.[ch]        #   lwIP PPPoS server, ACCM, NAPT, reconnect
     wifi_manager.[ch]      #   Wi-Fi STA + auto-reconnect
     configuration.[ch]     #   Wi-Fi credentials from NVS
@@ -146,6 +149,25 @@ make probe PORT=/dev/ttyACM0       # confirm the PPP server answers (LCP)
 
 Run `make help` for all targets.
 
+## Firmware variants
+
+Two PPP transports and three flow-control/console presets, each a `make` target
+(driven by `sdkconfig.*` overlays — no manual menuconfig needed):
+
+| Target | Transport | For |
+|---|---|---|
+| `make flash` | UART0 via bridge, **XON/XOFF on** | MiamiDX (the proven default) |
+| `make roadshow` | UART0 via bridge, **XON/XOFF off** | Roadshow (no serial flow control) |
+| `make usbcdc` | **Native USB-Serial/JTAG** (bridge-free) | S2/S3/C3 boards wired to native USB |
+| `make echo` | current transport, echo loop | Phase-0 bridge test |
+| `make diag` | UART0 console + lwIP PPP debug | bring-up logging |
+
+**Native USB (`make usbcdc`)** runs PPP directly over the chip's USB (CDC-ACM),
+so there's no bridge chip, no 115200 ceiling, no XON/XOFF, and no DTR
+reset-on-open — and the PPP stream is clean from boot because the console moves
+to UART0. The THEA1200 accepts it via `cdc_acm` (`/dev/ttyACM0`). Use this when
+the board exposes the ESP32's native USB (`303a:1001`) rather than a bridge.
+
 ## Wi-Fi provisioning (credentials stay off git and out of the firmware)
 
 Credentials are written only to the ESP32's **NVS partition** — never compiled
@@ -162,6 +184,17 @@ python3 tools/provision.py --port /dev/ttyACM0 --ssid "YourSSID"
 
 Re-provisioning never requires reflashing the application. To wipe everything
 including credentials: `make erase`.
+
+**Runtime baud** (UART transport only) is provisioned the same way — stored in
+NVS so it's changeable without reflashing. It's bundled with the Wi-Fi write
+(flashing NVS replaces the whole partition, so set both together):
+
+```bash
+make provision PPP_BAUD=230400
+# or: python3 tools/provision.py --port /dev/ttyACM0 --from-file wifi_credentials.csv --ppp-baud 230400
+```
+Omit it to use the compile-time default (`CONFIG_THEA_UART_BAUD`, 115200). The
+native-USB transport ignores baud.
 
 ## THEA1200 / MiamiDX configuration
 
@@ -290,9 +323,10 @@ Problems? [`docs/troubleshooting.md`](docs/troubleshooting.md).
 
 ## Porting to other ESP32 variants
 
-Keep UART and PPP transport separate (already done). Planned backends:
-ESP32-C3 USB-Serial/JTAG, ESP32-S2 native USB CDC, ESP32-S3 native USB CDC via
-TinyUSB. For 115200 the UART0-via-bridge path is sufficient and simplest.
+The transport is isolated from the PPP/NAPT core (`serial_transport.c` for
+UART, `serial_transport_usb.c` for native USB), selected by Kconfig. The native
+USB-Serial/JTAG backend (`make usbcdc`) already covers ESP32-S3/S2/C3 boards
+wired to native USB. `idf.py set-target esp32c3` (etc.) then build as usual.
 
 ## Licence & credits
 

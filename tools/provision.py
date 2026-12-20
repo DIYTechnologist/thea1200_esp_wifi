@@ -68,7 +68,10 @@ def main():
     ap.add_argument("--port", required=True, help="serial device, e.g. /dev/ttyUSB0")
     ap.add_argument("--ssid", help="Wi-Fi SSID (password prompted securely)")
     ap.add_argument("--from-file", help="local gitignored CSV: ssid,password")
-    ap.add_argument("--baud", type=int, default=460800)
+    ap.add_argument("--ppp-baud", type=int,
+                    help="PPP UART baud to store in NVS (cfg/baud); omit to keep firmware default")
+    ap.add_argument("--baud", type=int, default=460800,
+                    help="esptool flashing baud (not the PPP baud)")
     ap.add_argument("--offset", default="0x9000", help="NVS partition offset")
     ap.add_argument("--size", default="0x6000", help="NVS partition size")
     args = ap.parse_args()
@@ -89,6 +92,11 @@ def main():
             f.write("wifi,namespace,,\n")
             f.write(f"ssid,data,string,{ssid}\n")
             f.write(f"pass,data,string,{password}\n")
+            # Flashing the NVS image replaces the whole partition, so write all
+            # settings together. cfg/baud is optional (UART transport only).
+            if args.ppp_baud:
+                f.write("cfg,namespace,,\n")
+                f.write(f"baud,data,u32,{args.ppp_baud}\n")
 
         print(f"Generating NVS image (size {args.size})...")
         subprocess.run(
@@ -103,8 +111,9 @@ def main():
             check=True,
         )
 
-    # Never print the password; confirm only the SSID.
-    print(f"Provisioned SSID '{ssid}'. Power-cycle the ESP32 to connect.")
+    # Never print the password; confirm only the SSID (and baud if set).
+    extra = f", PPP baud {args.ppp_baud}" if args.ppp_baud else ""
+    print(f"Provisioned SSID '{ssid}'{extra}. Power-cycle the ESP32 to connect.")
 
 
 if __name__ == "__main__":

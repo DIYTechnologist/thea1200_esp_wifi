@@ -82,6 +82,13 @@ usbcdc: ## Build + flash native-USB-CDC variant (PPP over native USB; console on
 	idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.usbcdc" reconfigure build
 	idf.py -p $(PORT) -b $(BAUD) flash
 
+.PHONY: stopwatch
+stopwatch: ## Build + flash for the M5Stack StopWatch (native USB + on-screen status)
+	$(REQUIRE_IDF)
+	rm -f sdkconfig
+	idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.usbcdc;sdkconfig.stopwatch" reconfigure build
+	idf.py -p $(PORT) -b $(BAUD) flash
+
 .PHONY: echo
 echo: ## Build + flash the Phase-0 serial echo-test firmware
 	$(REQUIRE_IDF)

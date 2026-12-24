@@ -42,6 +42,29 @@ flowchart TD
   no reset-on-open.
 - Any board with an **onboard FTDI** bridge.
 
+## M5Stack StopWatch: on-screen status
+
+The [M5Stack StopWatch](https://docs.m5stack.com/en/core/StopWatch) (C152) is an
+ESP32-S3 with a 1.75" round AMOLED. Its USB port is the chip's native USB
+(`303a:1001`), so there is no bridge chip and PPP uses the `usbcdc` transport:
+
+```bash
+make stopwatch PORT=/dev/ttyACM0     # native USB + status screen
+make provision PORT=/dev/ttyACM0     # Wi-Fi credentials, as for any other board
+```
+
+The screen shows Wi-Fi state, SSID, IP address and signal; the USB/PPP state and
+the Amiga's address; current download/upload rate; and uptime. It dims after 60
+seconds without a state change (`THEA_DISPLAY_DIM_SECONDS`); either front button
+wakes it. The layout moves a few pixels each minute to limit burn-in.
+
+- The display code only reads status. If the screen fails to start, the gateway
+  carries on without it.
+- The board support package and LVGL are downloaded only for this build
+  (`main/idf_component.yml`); other builds are unaffected.
+- This replaces M5Stack's factory firmware. To be able to go back, save it first:
+  `esptool.py --port /dev/ttyACM0 read_flash 0 0x1000000 stopwatch-factory.bin`
+
 ## Boards for development only (Fedora)
 
 A CP2102/CH340 ESP32 works fine for Phases 0–2 against Fedora (which has the

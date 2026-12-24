@@ -90,6 +90,7 @@ thea1200-wifi/
   sdkconfig.defaults       # base config (console on JTAG, PPP server, NAPT)
   sdkconfig.roadshow       # overlay: UART XON/XOFF off (Roadshow)
   sdkconfig.usbcdc         # overlay: PPP over native USB; console on UART0
+  sdkconfig.stopwatch      # overlay: M5Stack StopWatch status screen (on top of usbcdc)
   sdkconfig.diag           # overlay: console + PPP debug on UART0 (bring-up)
   sdkconfig.echo           # overlay: Phase-0 serial echo test
   partitions.csv           # nvs @ 0x9000, factory app @ 0x10000
@@ -100,6 +101,7 @@ thea1200-wifi/
     ppp_server.[ch]        #   lwIP PPPoS server, ACCM, NAPT, reconnect
     wifi_manager.[ch]      #   Wi-Fi STA + auto-reconnect
     configuration.[ch]     #   Wi-Fi credentials from NVS
+    status_display.[ch]    #   optional on-screen status (M5Stack StopWatch)
     Kconfig.projbuild      #   project options (IPs, baud, pins, echo mode)
   tools/
     provision.py           # flash Wi-Fi creds into NVS (never into firmware/git)
@@ -162,6 +164,7 @@ Two PPP transports and three flow-control/console presets, each a `make` target
 | `make flash` | UART0 via bridge, **XON/XOFF on** | MiamiDX (the proven default) |
 | `make roadshow` | UART0 via bridge, **XON/XOFF off** | Roadshow (no serial flow control) |
 | `make usbcdc` | **Native USB-Serial/JTAG** (bridge-free) | S2/S3/C3 boards wired to native USB |
+| `make stopwatch` | Native USB-Serial/JTAG | [M5Stack StopWatch](docs/hardware.md#m5stack-stopwatch-on-screen-status), with status on its screen |
 | `make echo` | current transport, echo loop | Phase-0 bridge test |
 | `make diag` | UART0 console + lwIP PPP debug | bring-up logging |
 
@@ -310,6 +313,8 @@ production build with `make flash` when done.
 - `THEA_UART_TX_GPIO` / `THEA_UART_RX_GPIO` — default 43 / 44 (S3 UART0 → CH343)
 - `THEA_PPP_LOCAL_IP` / `THEA_PPP_PEER_IP` — default 10.77.0.1 / 10.77.0.2
 - `THEA_PPP_DNS1` / `THEA_PPP_DNS2` — DNS offered to the peer (1.1.1.1 / 1.0.0.1)
+- `THEA_DISPLAY_M5STACK_STOPWATCH` — status screen on the M5Stack StopWatch (default off)
+- `THEA_DISPLAY_DIM_SECONDS` — dim that screen when idle (default 60, 0 = never)
 
 ## How it works
 

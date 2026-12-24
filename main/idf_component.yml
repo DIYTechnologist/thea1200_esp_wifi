@@ -1,0 +1,6 @@
+# Only fetched for builds with the StopWatch status screen (make stopwatch).
+dependencies:
+  espressif/m5stack_stopwatch:
+    version: "^1.0.0"
+    rules:
+      - if: "$CONFIG{THEA_DISPLAY_M5STACK_STOPWATCH} == True"

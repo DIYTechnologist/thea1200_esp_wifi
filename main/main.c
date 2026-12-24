@@ -8,6 +8,7 @@
 #include "serial_transport.h"
 #include "wifi_manager.h"
 #include "ppp_server.h"
+#include "status_display.h"
 
 static const char *TAG = "main";
 
@@ -43,6 +44,11 @@ void app_main(void)
     /* Transport must be up before the PPP server attaches its RX task. */
     ESP_ERROR_CHECK(serial_transport_init(baud));
     ESP_ERROR_CHECK(ppp_server_start());
+
+    /* Last, and never fatal: the gateway must work without its screen. */
+    if (status_display_start() != ESP_OK) {
+        ESP_LOGW(TAG, "Status display unavailable; continuing without it");
+    }
 
     ESP_LOGI(TAG, "THEA1200 Wi-Fi gateway running");
 #endif

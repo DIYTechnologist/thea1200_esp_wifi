@@ -105,4 +105,23 @@ menu "THEA1200 Wi-Fi Gateway"
         string "DNS server offered to peer (secondary)"
         default "1.0.0.1"
 
+    config THEA_DISPLAY_M5STACK_STOPWATCH
+        bool "Show gateway status on the M5Stack StopWatch screen"
+        default n
+        depends on IDF_TARGET_ESP32S3
+        help
+            For the M5Stack StopWatch (C152): shows Wi-Fi, PPP link and traffic
+            on its 466x466 round AMOLED. Pulls in Espressif's board support
+            package and LVGL, so leave it off for boards without this screen.
+            Use the ready-made overlay: make stopwatch
+
+    config THEA_DISPLAY_DIM_SECONDS
+        int "Dim the status screen after this many seconds (0 = never)"
+        default 60
+        range 0 86400
+        depends on THEA_DISPLAY_M5STACK_STOPWATCH
+        help
+            Limits AMOLED burn-in. A change of Wi-Fi or PPP state, or either
+            front button, brings back full brightness.
+
 endmenu

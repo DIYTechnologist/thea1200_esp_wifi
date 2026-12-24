@@ -1,5 +1,7 @@
 #pragma once
 #include "esp_err.h"
+#include <stdbool.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,6 +16,13 @@ extern "C" {
  * Must be called after esp_netif_init(), the default event loop, and
  * serial_transport_init(). Installs the serial RX path internally. */
 esp_err_t ppp_server_start(void);
+
+/* True while a PPP session with the Amiga is up. */
+bool ppp_server_is_up(void);
+
+/* Raw PPP bytes since boot: rx = from the Amiga, tx = to the Amiga. The
+ * counters wrap; compare two readings with unsigned subtraction. */
+void ppp_server_get_traffic(uint32_t *rx, uint32_t *tx);
 
 #ifdef __cplusplus
 }

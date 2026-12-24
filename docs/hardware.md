@@ -53,6 +53,10 @@ make stopwatch PORT=/dev/ttyACM0     # native USB + status screen
 make provision PORT=/dev/ttyACM0     # Wi-Fi credentials, as for any other board
 ```
 
+> **Status (24 December 2026): not yet tested on a real THEA1200.** That test is
+> planned for 25 December 2026. So far it has run on a real StopWatch connected to
+> a Mac: screen, Wi-Fi, PPP sessions, and ping and DNS through NAPT all work.
+
 The screen shows Wi-Fi state, SSID, IP address and signal; the USB/PPP state and
 the Amiga's address; current download/upload rate; and uptime. It dims after 60
 seconds without a state change (`THEA_DISPLAY_DIM_SECONDS`); either front button

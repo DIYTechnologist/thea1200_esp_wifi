@@ -53,10 +53,10 @@ make stopwatch PORT=/dev/ttyACM0     # native USB + status screen
 make provision PORT=/dev/ttyACM0     # Wi-Fi credentials, as for any other board
 ```
 
-> **Status (25 December 2026): works on a real THEA1200.** The StopWatch appears
-> as `/dev/ttyACM0`, MiamiDX connects, and MiamiPing gets replies from
-> `10.77.0.1`, `1.1.1.1` and `aminet.net`. Roadshow and sustained transfers
-> haven't been tested with this board.
+> **Status (25 December 2026): works on a real THEA1200 with firmware 1.0.5.** The
+> StopWatch appears as `/dev/ttyACM0`, MiamiDX connects, and MiamiPing gets
+> replies from `10.77.0.1`, `1.1.1.1` and `aminet.net`. Roadshow and sustained
+> transfers haven't been tested with this board.
 
 The screen shows Wi-Fi state, SSID, IP address and signal; the USB/PPP state and
 the Amiga's address; current download/upload rate; and uptime. It dims after 60

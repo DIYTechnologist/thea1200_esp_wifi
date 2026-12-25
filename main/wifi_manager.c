@@ -10,6 +10,8 @@ static const char *TAG = "wifi";
 
 static esp_netif_t *s_sta_netif;
 static volatile bool s_got_ip;
+static volatile uint32_t s_ip_addr;
+static char s_ssid[33];
 
 static void on_wifi_event(void *arg, esp_event_base_t base,
                           int32_t id, void *data)
@@ -30,6 +32,7 @@ static void on_ip_event(void *arg, esp_event_base_t base,
     if (id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *e = (ip_event_got_ip_t *)data;
         ESP_LOGI(TAG, "Wi-Fi got IP " IPSTR, IP2STR(&e->ip_info.ip));
+        s_ip_addr = e->ip_info.ip.addr;
         s_got_ip = true;
     }
 }
@@ -41,6 +44,7 @@ esp_err_t wifi_manager_start(const wifi_credentials_t *creds)
         return ESP_ERR_INVALID_STATE;
     }
 
+    strlcpy(s_ssid, creds->ssid, sizeof(s_ssid));
     s_sta_netif = esp_netif_create_default_wifi_sta();
 
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
@@ -67,5 +71,20 @@ esp_err_t wifi_manager_start(const wifi_credentials_t *creds)
 }
 
 bool wifi_manager_is_connected(void) { return s_got_ip; }
+
+void wifi_manager_get_status(wifi_status_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    out->provisioned = s_ssid[0] != '\0';
+    out->connected = s_got_ip;
+    strlcpy(out->ssid, s_ssid, sizeof(out->ssid));
+    if (out->connected) {
+        int rssi;
+        out->ip.addr = s_ip_addr;
+        if (esp_wifi_sta_get_rssi(&rssi) == ESP_OK) {
+            out->rssi = rssi;
+        }
+    }
+}
 
 esp_netif_t *wifi_manager_netif(void) { return s_sta_netif; }

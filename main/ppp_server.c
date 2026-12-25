@@ -1,6 +1,7 @@
 #include "ppp_server.h"
 #include "sdkconfig.h"
 #include "serial_transport.h"
+#include <stdatomic.h>
 #include <string.h>
 
 #include "esp_netif.h"
@@ -23,12 +24,17 @@ static const char *TAG = "ppp";
 
 static esp_netif_t *s_ppp;
 static bool         s_napt_on;
+static atomic_bool  s_up;
+static atomic_uint_least32_t s_rx_bytes, s_tx_bytes;
 
 /* esp-netif -> serial (PPP output). */
 static esp_err_t ppp_transmit(void *h, void *buffer, size_t len)
 {
     (void)h;
-    serial_transport_write((const uint8_t *)buffer, len);
+    int sent = serial_transport_write((const uint8_t *)buffer, len);
+    if (sent > 0) {
+        atomic_fetch_add(&s_tx_bytes, (uint32_t)sent);
+    }
     return ESP_OK;
 }
 
@@ -42,6 +48,7 @@ static esp_netif_driver_ifconfig_t s_driver_cfg = {
 static void ppp_rx(const uint8_t *data, size_t len, void *ctx)
 {
     (void)ctx;
+    atomic_fetch_add(&s_rx_bytes, (uint32_t)len);
     if (s_ppp) {
         esp_netif_receive(s_ppp, (void *)data, len, NULL);
     }
@@ -55,6 +62,7 @@ static void on_ip_event(void *arg, esp_event_base_t base,
         if (e->esp_netif != s_ppp) {
             return;
         }
+        atomic_store(&s_up, true);
         ESP_LOGI(TAG, "PPP up: peer got " IPSTR, IP2STR(&e->ip_info.ip));
         /* Enable NAPT on the downstream (PPP) netif so the THEA1200's packets
          * are masqueraded out the Wi-Fi uplink. Idempotent across sessions. */
@@ -63,12 +71,21 @@ static void on_ip_event(void *arg, esp_event_base_t base,
             ESP_LOGI(TAG, "NAPT enabled on PPP netif");
         }
     } else if (id == IP_EVENT_PPP_LOST_IP) {
+        atomic_store(&s_up, false);
         ESP_LOGW(TAG, "PPP down; re-listening for peer");
         /* Re-arm the passive server for the next MiamiDX session without a
          * reboot or reflash. */
         esp_netif_action_start(s_ppp, 0, 0, 0);
         esp_netif_action_connected(s_ppp, 0, 0, 0);
     }
+}
+
+bool ppp_server_is_up(void) { return atomic_load(&s_up); }
+
+void ppp_server_get_traffic(uint32_t *rx, uint32_t *tx)
+{
+    *rx = atomic_load(&s_rx_bytes);
+    *tx = atomic_load(&s_tx_bytes);
 }
 
 static void parse_ip(const char *s, esp_ip4_addr_t *out)

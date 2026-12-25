@@ -16,6 +16,17 @@ esp_err_t wifi_manager_start(const wifi_credentials_t *creds);
 /* True once the STA has an IPv4 address (upstream is usable). */
 bool wifi_manager_is_connected(void);
 
+/* Snapshot of the uplink for status reporting. */
+typedef struct {
+    bool provisioned;   /* credentials were found and Wi-Fi was started */
+    bool connected;     /* the STA has an IPv4 address */
+    char ssid[33];      /* provisioned SSID */
+    esp_ip4_addr_t ip;  /* valid while connected */
+    int rssi;           /* dBm; 0 if unknown */
+} wifi_status_t;
+
+void wifi_manager_get_status(wifi_status_t *out);
+
 /* The STA esp-netif (upstream / default route), or NULL before start. */
 esp_netif_t *wifi_manager_netif(void);
 

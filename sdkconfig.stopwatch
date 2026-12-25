@@ -1,0 +1,13 @@
+# M5Stack StopWatch (C152) overlay — status screen on the 466x466 AMOLED.
+# The board has only the ESP32-S3's native USB, so stack it on sdkconfig.usbcdc.
+# Use with:  make stopwatch
+CONFIG_THEA_DISPLAY_M5STACK_STOPWATCH=y
+# A missing or faulty screen must not take the gateway down.
+CONFIG_BSP_ERROR_CHECK=n
+# The panel's reset line hangs off the I/O expander, driven as a virtual GPIO.
+CONFIG_IO_EXPANDER_ENABLE_GPIO_API_WRAPPER=y
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_BUILD_EXAMPLES=n
+CONFIG_LV_BUILD_DEMOS=n

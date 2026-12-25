@@ -6,6 +6,7 @@ idf_component_register(
         "serial_transport_usb.c"
         "wifi_manager.c"
         "ppp_server.c"
+        "status_display.c"
     INCLUDE_DIRS "."
     REQUIRES
         nvs_flash

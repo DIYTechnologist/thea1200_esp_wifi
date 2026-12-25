@@ -40,6 +40,11 @@ static const char *TAG = "display";
 #define PM1_ADDR         0x6E
 #define PM1_REG_WDT_CNT  0x0A
 
+/* M5IOE1 I/O expander: it switches the screen's power and reset. */
+#define IOE1_ADDR        0x4F
+#define IOE1_REG_REV     0x02
+#define IOE1_TIMEOUT_MS  2000
+
 #define COL_OK     lv_color_hex(0x3DDC84)
 #define COL_WAIT   lv_color_hex(0xFFB020)
 #define COL_ERR    lv_color_hex(0xFF5A4F)
@@ -78,6 +83,41 @@ static esp_err_t disable_pmic_watchdog(void)
         }
     }
     i2c_master_bus_rm_device(pm1);
+    return err;
+}
+
+/* After a real power-on (not a reset) the expander needs a while before it
+ * answers on I2C. The board support package asks once and gives up, which
+ * leaves the screen black, so wait for it here. */
+static esp_err_t wait_for_io_expander(void)
+{
+    i2c_master_dev_handle_t ioe1;
+    const i2c_device_config_t cfg = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = IOE1_ADDR,
+        .scl_speed_hz = 100000,
+    };
+    ESP_RETURN_ON_ERROR(bsp_i2c_init(), TAG, "I2C init failed");
+    ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bsp_i2c_get_handle(), &cfg, &ioe1),
+                        TAG, "M5IOE1 add failed");
+
+    const uint8_t reg = IOE1_REG_REV;
+    const int64_t start = esp_timer_get_time();
+    esp_err_t err;
+    int waited_ms;
+    do {
+        uint8_t rev;
+        err = i2c_master_transmit_receive(ioe1, &reg, 1, &rev, 1, 100);
+        waited_ms = (int)((esp_timer_get_time() - start) / 1000);
+        if (err != ESP_OK) {
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
+    } while (err != ESP_OK && waited_ms < IOE1_TIMEOUT_MS);
+    i2c_master_bus_rm_device(ioe1);
+
+    if (err == ESP_OK) {
+        ESP_LOGI(TAG, "I/O expander ready after %d ms", waited_ms);
+    }
     return err;
 }
 
@@ -285,6 +325,8 @@ esp_err_t status_display_start(void)
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "M5PM1 watchdog not disabled: %s", esp_err_to_name(err));
     }
+
+    ESP_RETURN_ON_ERROR(wait_for_io_expander(), TAG, "I/O expander not responding");
 
     const uint32_t buffer_pixels = BSP_LCD_H_RES * DRAW_LINES;
     const bsp_display_config_t panel_cfg = {

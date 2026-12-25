@@ -53,15 +53,18 @@ make stopwatch PORT=/dev/ttyACM0     # native USB + status screen
 make provision PORT=/dev/ttyACM0     # Wi-Fi credentials, as for any other board
 ```
 
-> **Status (24 December 2026): not yet tested on a real THEA1200.** That test is
-> planned for 25 December 2026. So far it has run on a real StopWatch connected to
-> a Mac: screen, Wi-Fi, PPP sessions, and ping and DNS through NAPT all work.
+> **Status (25 December 2026): works on a real THEA1200.** The StopWatch appears
+> as `/dev/ttyACM0`, MiamiDX connects, and MiamiPing gets replies from
+> `10.77.0.1`, `1.1.1.1` and `aminet.net`. Roadshow and sustained transfers
+> haven't been tested with this board.
 
 The screen shows Wi-Fi state, SSID, IP address and signal; the USB/PPP state and
 the Amiga's address; current download/upload rate; and uptime. It dims after 60
 seconds without a state change (`THEA_DISPLAY_DIM_SECONDS`); either front button
 wakes it. The layout moves a few pixels each minute to limit burn-in.
 
+- Switch the StopWatch on and plug it in before starting Workbench, and leave it
+  plugged in while Workbench is running.
 - The display code only reads status. If the screen fails to start, the gateway
   carries on without it.
 - The board support package and LVGL are downloaded only for this build
